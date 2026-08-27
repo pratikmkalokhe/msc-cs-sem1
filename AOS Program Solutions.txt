@@ -1,0 +1,3035 @@
+SLIP 1.
+/*Slip 1 Q1.Write a C program to create a file with hole in it.*/
+#include <stdio.h>
+#include <unistd.h>
+#include <sys/stat.h>
+#include <stdlib.h>
+#include <fcntl.h>
+
+int main()
+{
+	int fd;
+	char msg1[] = "abcdefghij";
+	char msg2[] = "ABCDEFGHIJ";
+
+	fd = open("test.txt",O_CREAT | O_WRONLY);
+	if(fd<0)
+{
+	printf("\n failed to create file\n");
+	exit(1);
+}
+	write(fd,msg1,10);
+	lseek(fd,1024L,SEEK_CUR);
+	write(fd,msg2,10);
+	close(fd);
+return 0;
+}
+
+
+#include <stdio.h>
+#include <unistd.h>
+#include <sys/stat.h>
+#include <stdlib.h>
+#include <fcntl.h>
+
+int main() 
+{
+    int fd; // File descriptor
+    char msg1[] = "abcdefghij"; // First message to write
+    char msg2[] = "ABCDEFGHIJ"; // Second message to write
+
+    // Create and open the file for writing
+    fd = open("test.txt", O_CREAT | O_WRONLY, S_IRUSR | S_IWUSR);
+    if (fd < 0) 
+{ 
+        // Check if file was created successfully
+        printf("\nFailed to create file\n");
+        exit(1); // Exit if file creation failed
+    
+}
+
+    // Write the first message to the file
+    write(fd, msg1, 10); // Write "abcdefghij"
+
+    // Create a hole in the file by seeking 1024 bytes ahead
+    lseek(fd, 1024L, SEEK_CUR); // Move the file offset 1024 bytes forward
+
+    // Write the second message after the hole
+    write(fd, msg2, 10); // Write "ABCDEFGHIJ"
+
+    // Close the file
+    close(fd); // Ensure all data is written and free resources
+
+return 0; // Indicate successful completion
+}
+
+
+/*Slip 1 Q2.Write a C program to create 'n' child processes. When all 'n' child processes terminates, Display total cumulative time children spent in user and kernel mode.*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#include <sys/resource.h>
+
+int main() 
+{
+    int n;
+    printf("Enter the number of child processes to create: ");
+    scanf("%d", &n);
+
+    pid_t pid;
+    struct rusage usage;
+    long total_user_time_sec = 0;
+    long total_user_time_usec = 0;
+    long total_sys_time_sec = 0;
+    long total_sys_time_usec = 0;
+
+    // Create 'n' child processes
+    for (int i = 0; i < n; i++) 
+{
+        pid = fork();
+        if (pid == -1) 
+        {
+            perror("fork");
+            exit(EXIT_FAILURE);
+        }
+
+        if (pid == 0) 
+        {
+            // Child process: Perform some task and exit
+            printf("Child process %d (PID: %d) is running.\n", i + 1, getpid());
+            // Simulate work with a sleep call (can be replaced by actual work)
+            sleep(1 + (i % 3));  // Children take varying time to finish
+            exit(0);
+        }
+}
+
+    // Parent process: Wait for all child processes and accumulate time
+    for (int i = 0; i < n; i++) 
+{
+        int status;
+        if (wait3(&status, 0, &usage) == -1) 
+        {
+            perror("wait3");
+            exit(EXIT_FAILURE);
+        }
+
+        // Accumulate user and system time from each child process
+        total_user_time_sec += usage.ru_utime.tv_sec;
+        total_user_time_usec += usage.ru_utime.tv_usec;
+        total_sys_time_sec += usage.ru_stime.tv_sec;
+        total_sys_time_usec += usage.ru_stime.tv_usec;
+}
+
+    // Adjust time in microseconds to seconds if necessary
+    total_user_time_sec += total_user_time_usec / 1000000;
+    total_user_time_usec = total_user_time_usec % 1000000;
+
+    total_sys_time_sec += total_sys_time_usec / 1000000;
+    total_sys_time_usec = total_sys_time_usec % 1000000;
+
+    // Display cumulative time spent by children in user and kernel mode
+    printf("\nTotal cumulative time spent by children:\n");
+    printf("User time: %ld seconds, %ld microseconds\n", total_user_time_sec, total_user_time_usec);
+    printf("Kernel (system) time: %ld seconds, %ld microseconds\n", total_sys_time_sec, total_sys_time_usec);
+
+return 0;
+}
+
+*******************
+
+SLIP 2.
+/*Slip 2 Q1.Write a C program to print the type of file where file name accepted through command line.*/
+#include <stdio.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+int main(int argc, char *argv[]) 
+{
+    if (argc != 2) 
+	{
+		fprintf(stderr, "Usage: %s filename\n", argv[0]);
+       		return 1;
+	}
+
+struct stat st;
+if (stat(argv[1], &st)== -1)
+    	{
+       		perror("stat");
+        	return 1;
+    	}
+
+if (S_ISREG(st.st_mode))
+    	{
+        	printf("%s is a regular file\n", argv[1]);
+    	}
+ 
+else if (S_ISDIR(st.st_mode)) 
+    	{
+        	printf("%s is a directory\n", argv[1]);
+    	}
+ 
+else if (S_ISCHR(st.st_mode)) 
+    	{
+        	printf("%s is a character device\n", argv[1]);
+    	}
+ 
+else if (S_ISBLK(st.st_mode))
+    	{
+        	printf("%s is a block device\n", argv[1]);
+    	}
+ 
+else if (S_ISFIFO(st.st_mode)) 
+    	{
+        	printf("%s is a FIFO (named pipe)\n", argv[1]);
+    	}
+ 
+else if (S_ISLNK(st.st_mode)) 
+    	{
+        	printf("%s is a symbolic link\n", argv[1]);
+    	}
+ 
+else if (S_ISSOCK(st.st_mode)) 
+    	{
+        	printf("%s is a socket\n", argv[1]);
+    	}
+ 
+else 
+    	{
+        	printf("%s is an unknown file type\n", argv[1]);
+    	}
+
+return 0;
+}
+
+
+/*Slip 2 Q2.Write a C program which creates a child process to run linux/unix command or any user defined program. The parent process set the signal handler for death of child signal and Alarm signal. If a child process does not complete its execution in 5 second then parent process kills child process.*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <signal.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+
+pid_t child_pid;
+
+void handle_child_death(int signum) 
+{
+    int status;
+    pid_t dead_child = wait(&status);
+    if (dead_child == -1) 
+    {
+        perror("wait");
+    } 
+else 
+    {
+        printf("Child process (PID: %d) has terminated.\n", dead_child);
+        if (WIFEXITED(status)) 
+          {
+               printf("Child exited with status: %d\n", WEXITSTATUS(status));
+          }
+    }
+}
+
+void handle_alarm(int signum) 
+  {
+      printf("Alarm went off! Killing the child process (PID: %d)!\n", child_pid);
+      kill(child_pid, SIGKILL);
+  }
+
+int main() 
+{
+    // Set up signal handlers
+    signal(SIGCHLD, handle_child_death);
+    signal(SIGALRM, handle_alarm);
+
+    child_pid = fork();
+
+    if (child_pid < 0) 
+    {
+        perror("fork");
+        exit(EXIT_FAILURE);
+    }
+
+    if (child_pid == 0) 
+   { 
+        // Child process
+        // Simulate a long-running process
+        printf("Child process (PID: %d): Running...\n", getpid());
+        while (1) 
+        {
+            // Simulating work
+            printf("Child process is working...\n");
+            sleep(1); // Sleep to avoid busy waiting
+        }
+   } 
+else 
+   { 
+        // Parent process
+        // Set an alarm for 5 seconds
+        alarm(5);
+
+        // Wait for the child to complete or be killed
+        while (1) 
+        {
+            pause(); // Wait for signals
+        }
+    }
+
+return 0;
+}
+
+*******************
+
+SLIP 3.
+/*Slip 3 Q1.Write a C program to take a multiple file as command line argumentsand print their inode number.*/
+#include <stdio.h>
+#include <sys/stat.h>
+#include <stdlib.h>
+#include <sys/sysmacros.h>
+#include <fcntl.h>
+
+int main(int argc, char *argv[])
+{
+        int i=0;
+	struct stat s;
+
+	for(i=0;i<argc;i++)
+	{
+		printf("%s \n",argv[i]);
+		stat(argv[i],&s);
+		printf("I-node number : %ld\n",(long)s.st_ino);
+	}
+}
+
+
+#include <stdio.h>
+#include <sys/stat.h>
+#include <stdlib.h>
+
+int main(int argc, char *argv[]) 
+{
+    struct stat s;
+
+    // Check if at least one file argument is provided
+    if (argc < 2) 
+    {
+        fprintf(stderr, "Usage: %s <file1> <file2> ... <fileN>\n", argv[0]);
+        return 1;
+    }
+
+    // Loop through each command line argument (file)
+    for (int i = 1; i < argc; i++) 
+   { 
+        // Start from 1 to skip the program name
+        printf("File: %s\n", argv[i]);
+
+        // Retrieve file status
+        if (stat(argv[i], &s) == -1) 
+        {
+            perror("stat"); // Print an error if stat fails
+            continue; // Skip to the next file
+        }
+
+        // Print the inode number
+        printf("I-node number: %ld\n", (long)s.st_ino);
+    }
+
+return 0; // Successful execution
+}
+
+
+/*Slip 3 Q2.handle the two-way communication between parent and child process using pipe.*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+
+int main()
+{
+    int parent_to_child_pipe[2];
+    int child_to_parent_pipe[2];
+    pid_t child_pid;
+
+    if (pipe(parent_to_child_pipe) == -1 || pipe(child_to_parent_pipe) == -1)
+   {
+        perror("Pipe creation failed");
+        exit(EXIT_FAILURE);
+   }
+
+    child_pid = fork();
+
+    if (child_pid < 0)
+   {
+        perror("Fork failed");
+        exit(EXIT_FAILURE);
+   }
+
+    if (child_pid == 0)
+   {
+        // This is the child process
+
+        // Close unused ends of the pipes
+        close(parent_to_child_pipe[1]);
+        close(child_to_parent_pipe[0]);
+
+        char message[] = "Hello from the child process!\n\n";
+        char received_message[100];
+
+        // Read from the parent and write to the parent
+        read(parent_to_child_pipe[0], received_message, sizeof(received_message));
+        printf("Child received: %s\n\n", received_message);
+        write(child_to_parent_pipe[1], "Message from child to parent", 28);
+
+        // Close the ends of the pipes in the child
+        close(parent_to_child_pipe[0]);
+        close(child_to_parent_pipe[1]);
+
+        exit(EXIT_SUCCESS);
+   }
+
+   else
+   {
+        // This is the parent process
+
+        // Close unused ends of the pipes
+        close(parent_to_child_pipe[0]);
+        close(child_to_parent_pipe[1]);
+
+        char message[] = "Hello from the parent process!";
+        char received_message[100];
+
+        // Write to the child and read from the child
+        write(parent_to_child_pipe[1], message, sizeof(message));
+        read(child_to_parent_pipe[0], received_message, sizeof(received_message));
+        printf("Parent received: %s\n", received_message);
+
+        // Close the ends of the pipes in the parent
+        close(parent_to_child_pipe[1]);
+        close(child_to_parent_pipe[0]);
+   }
+
+return 0;
+}
+
+*******************
+
+SLIP 4.
+/*Slip 4 Q1.write a C program to take multiple file as a command line arg and print their sizes.*/
+#include <stdio.h>
+#include <sys/stat.h>
+#include <stdlib.h>
+#include <sys/sysmacros.h>
+#include <fcntl.h>
+
+int main(int argc, char *argv[])
+{
+        int i=0;
+	struct stat fileStat;
+
+	for(i=0;i<argc;i++)
+	{
+		printf("%s \n",argv[i]);
+		stat(argv[i],&fileStat);
+		printf("Size of the file '%s': %lld bytes\n",argv[i],(long long)fileStat.st_size);
+	}
+return 0;
+}
+
+
+/*Slip 4 Q2.Write a C program that illustrates suspending and resuming processes using signals.*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <signal.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+
+void handler(int signum) 
+{
+    // Signal handler for SIGUSR1
+    if (signum == SIGUSR1) 
+    {
+        printf("Child process: Received SIGUSR1. Resuming...\n");
+    }
+}
+
+int main() 
+{
+    pid_t pid;
+    struct sigaction sa;
+
+    // Setting up the signal handler for SIGUSR1
+    sa.sa_handler = handler;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = 0;
+
+    if (sigaction(SIGUSR1, &sa, NULL) == -1) 
+    {
+        perror("sigaction");
+        exit(EXIT_FAILURE);
+    }
+
+    pid = fork();
+
+    if (pid < 0) 
+    {
+        perror("fork");
+        exit(EXIT_FAILURE);
+    }
+
+    if (pid == 0) 
+    { 
+	// Child process
+        while (1) 
+	{
+            printf("Child process: Running...\n");
+            sleep(2);
+        }
+    } 
+else 
+    { 
+	// Parent process
+        sleep(5); 
+	// Allow the child to run for a bit
+        printf("Parent process: Sending SIGSTOP to child...\n");
+        kill(pid, SIGSTOP); 
+	// Suspend the child process
+
+        sleep(5); 
+	// Suspend for a while
+
+        printf("Parent process: Sending SIGCONT to child...\n");
+        kill(pid, SIGCONT);
+
+	// Resume the child process
+        // Wait for the child process to finish
+        wait(NULL);
+        printf("Parent process: Child has terminated.\n");
+    }
+
+return 0;
+}
+
+*******************
+
+SLIP 5.
+/*Slip 5 Q1.Write a C program to find whether a given file is present in current directory or not.*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <sys/stat.h>
+
+int main() 
+{
+    char filename[256];  
+    // Buffer to hold the filename
+    struct stat fileStat;
+
+    // Prompt the user to enter the filename
+    printf("Enter the filename to check: ");
+    scanf("%255s", filename);  
+    // Read filename safely
+
+    // Check the file status using stat
+    if (stat(filename, &fileStat) == 0) 
+    {
+        // File exists
+        printf("The file '%s' is present in the current directory.\n", filename);
+    } 
+else 
+    {
+        // File does not exist
+        printf("The file '%s' is not present in the current directory.\n", filename);
+    }
+
+return 0;
+}
+
+/*Slip 5 Q2.Write a C program to implement the following unix/linux command (use fork, pipe and exec system call). Your program should block the signal Ctrl-C and Ctrl-\ signal during the execution. ls –l | wc –l.*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <signal.h>
+
+void block_signals() 
+{
+    sigset_t mask;
+    sigemptyset(&mask);
+    sigaddset(&mask, SIGINT);
+    sigaddset(&mask, SIGQUIT);
+    sigprocmask(SIG_BLOCK, &mask, NULL);
+}
+
+int main() 
+{
+    int pipefd[2]; // Create a pipe
+    if (pipe(pipefd) == -1) 
+    {
+        perror("pipe");
+        exit(EXIT_FAILURE);
+    }
+
+    // Block SIGINT and SIGQUIT signals
+    block_signals();
+
+    // Create first child process to execute `ls -l`
+    pid_t pid1 = fork();
+    if (pid1 < 0) 
+    {
+        perror("fork");
+        exit(EXIT_FAILURE);
+    }
+
+    if (pid1 == 0) 
+    {
+        // Child process 1: Execute `ls -l`
+        dup2(pipefd[1], STDOUT_FILENO); // Redirect stdout to pipe
+        close(pipefd[0]); // Close unused read end
+        close(pipefd[1]); // Close write end after duplicating
+        execlp("ls", "ls", "-l", NULL);
+        perror("execlp ls");
+        exit(EXIT_FAILURE);
+    }
+
+    // Create second child process to execute `wc -l`
+    pid_t pid2 = fork();
+    if (pid2 < 0) 
+    {
+        perror("fork");
+        exit(EXIT_FAILURE);
+    }
+
+    if (pid2 == 0) 
+    {
+        // Child process 2: Execute `wc -l`
+        dup2(pipefd[0], STDIN_FILENO); // Redirect stdin to pipe
+        close(pipefd[1]); // Close unused write end
+        close(pipefd[0]); // Close read end after duplicating
+        execlp("wc", "wc", "-l", NULL);
+        perror("execlp wc");
+        exit(EXIT_FAILURE);
+    }
+
+    // Parent process
+    close(pipefd[0]); // Close read end of the pipe
+    close(pipefd[1]); // Close write end of the pipe
+
+    // Wait for both child processes to complete
+    wait(NULL);
+    wait(NULL);
+
+return 0;
+}
+
+*******************
+
+SLIP 6.
+/*Slip 6 Q1.Write a C program that a string as an argument and return all the files that begins with that name in the current directory. For example > /a.out foo will return all file name that begins with foo.*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <dirent.h>
+
+int main(int argc, char *argv[]) 
+{
+    if (argc != 2) 
+    {
+        printf("Usage: %s <prefix>\n", argv[0]);
+        return 1;
+    }
+
+    char *prefix = argv[1];
+
+    DIR *dir;
+    struct dirent *entry;
+
+    dir = opendir(".");
+    if (dir == NULL) 
+    {
+        perror("Error opening directory");
+        return 1;
+    }
+
+    printf("Files starting with '%s' in the current directory:\n", prefix);
+
+    while ((entry = readdir(dir)) != NULL) 
+    {
+        if (strncmp(prefix, entry->d_name, strlen(prefix)) == 0) 
+        {
+            printf("%s\n", entry->d_name);
+        }
+    }
+
+    closedir(dir);
+
+return 0;
+}
+
+
+/*Slip 6 Q2.Write a C program which creates a child process and child process catches a signal SIGHUP, SIGINT and SIGQUIT. The Parent process send a SIGHUP or SIGINT signal after every 3 seconds, at the end of 15 second parent send SIGQUIT signal to child and child terminates by displaying message "My Papa has Killed me!!!”.*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <signal.h>
+#include <string.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+
+void handle_sighup(int sig) 
+{
+    printf("Child: Caught SIGHUP (signal %d)\n", sig);
+}
+
+void handle_sigint(int sig) 
+{
+    printf("Child: Caught SIGINT (signal %d)\n", sig);
+}
+
+void handle_sigquit(int sig) 
+{
+    printf("My Papa has Killed me!!!\n");
+    exit(0);  // Terminate the child process
+}
+
+int main() 
+{
+    pid_t pid = fork();
+
+    if (pid < 0) 
+    {
+        perror("fork");
+        exit(EXIT_FAILURE);
+    }
+
+    if (pid == 0)
+   {
+        // Child process
+        signal(SIGHUP, handle_sighup);
+        signal(SIGINT, handle_sigint);
+        signal(SIGQUIT, handle_sigquit);
+
+        // Keep the child process running to catch signals
+        while (1) 
+        {
+            pause();  // Wait for signals
+        }
+    } 
+else 
+{
+        // Parent process
+        for (int i = 0; i < 5; i++) 
+    {
+            sleep(3);  // Wait for 3 seconds
+            if (i < 4) 
+         {
+                // Send SIGHUP or SIGINT
+                if (i % 2 == 0) 
+                {
+                    kill(pid, SIGHUP);  // Send SIGHUP on even iterations
+                } 
+else
+                {
+                    kill(pid, SIGINT);  // Send SIGINT on odd iterations
+                }
+         }
+    }
+        sleep(3);  // Wait for another 3 seconds before sending SIGQUIT
+        kill(pid, SIGQUIT);  // Send SIGQUIT signal
+
+        // Wait for child to terminate
+        wait(NULL);
+}
+
+return 0;
+}
+
+*******************
+
+SLIP 7.
+/*Slip 7 Q1.Write a program to read the contents of current dirctory.display the name of the all files and subdirectories and number of all files/subdirectories in current directory.*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <dirent.h>
+
+int main() 
+{
+    DIR *directory;
+    struct dirent *entry;
+    int count = 0;
+
+    // Open the current directory
+    directory = opendir(".");
+    if (directory == NULL) 
+    {
+        perror("opendir");
+        return EXIT_FAILURE;
+    }
+
+    // Read the contents of the directory
+    printf("Contents of the current directory:\n");
+    while ((entry = readdir(directory)) != NULL) 
+    {
+        // Skip the "." and ".." entries
+        if (entry->d_name[0] != '.') 
+        {
+            printf("%s\n", entry->d_name);
+            count++;
+        }
+    }
+
+    // Close the directory
+    closedir(directory);
+
+    // Display the total count
+    printf("\nTotal number of files and subdirectories: %d\n", count);
+
+return EXIT_SUCCESS;
+}
+
+
+/*Slip 7 Q2.Write a C program which blocks SIGOUIT signal for 5 seconds. After 5 second process checks any occurrence of quit signal during this period, if so, it unblock the signal. Now another occurrence of quit signal terminates the program. (Use sigprocmask() and sigpending() ).*/ 
+#include <stdio.h>
+#include <stdlib.h>
+#include <signal.h>
+#include <unistd.h>
+
+int main() 
+{
+    sigset_t blockSet, oldSet, pendingSet;
+
+    // Initialize the signal set to block SIGQUIT
+    sigemptyset(&blockSet);
+    sigaddset(&blockSet, SIGQUIT);
+
+    // Block SIGQUIT and save the old signal mask
+    sigprocmask(SIG_BLOCK, &blockSet, &oldSet);
+
+    printf("SIGQUIT is blocked for 5 seconds. Try sending SIGQUIT (Ctrl+\\)\n");
+
+    // Sleep for 5 seconds
+    sleep(5);
+
+    // Check if SIGQUIT was pending during the block period
+    sigpending(&pendingSet);
+    if (sigismember(&pendingSet, SIGQUIT)) 
+    	{
+        	printf("SIGQUIT was received during the block period. Unblocking now.\n");
+    	} 
+else 
+    	{
+       		printf("No SIGQUIT was received during the block period.\n");
+    	}
+
+    // Unblock SIGQUIT
+    sigprocmask(SIG_UNBLOCK, &blockSet, NULL);
+
+    // Wait for another occurrence of SIGQUIT
+    printf("SIGQUIT is now unblocked. Send SIGQUIT (Ctrl+\\) to terminate the program.\n");
+
+    // Infinite loop to keep the program running until SIGQUIT is received
+    while (1) 
+    	{
+        	pause(); // Wait for signals
+    	}
+
+return 0;
+}
+
+*******************
+
+SLIP 8.
+/*Slip 8 Q1.Write a C program to read the contents of current directory. Display the name of all regular files and no of files in current Directory.*/ 
+#include <stdio.h>
+#include <stdlib.h>
+#include <dirent.h>
+#include <sys/stat.h>
+
+int main() 
+{
+    DIR *directory;
+    struct dirent *entry;
+    struct stat fileStat;
+    int fileCount = 0;
+
+    // Open the current directory
+    directory = opendir(".");
+    if (directory == NULL) 
+    {
+        perror("opendir");
+        return EXIT_FAILURE;
+    }
+
+    // Read the contents of the directory
+    printf("Regular files in the current directory:\n");
+    while ((entry = readdir(directory)) != NULL) 
+    {
+        // Construct the full path
+        if (stat(entry->d_name, &fileStat) == 0) 
+        {
+            // Check if it is a regular file
+            if (S_ISREG(fileStat.st_mode)) 
+            {
+                printf("%s\n", entry->d_name);
+                fileCount++;
+            }
+        }
+    }
+
+    // Close the directory
+    closedir(directory);
+
+    // Display the total count of regular files
+    printf("\nTotal number of regular files: %d\n", fileCount);
+
+return EXIT_SUCCESS;
+}
+
+
+/*Slip 8 Q2.Write a C program which creates a child process to run linux/ unix command or any user defined program. The parent process set the signal handler for death of child signal and Alarm signal. If a child process does not complete its execution in 5 second then parent process kills child process.*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <signal.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+
+pid_t child_pid;
+
+void handle_child_death(int signum) 
+{
+    int status;
+    pid_t dead_child = wait(&status);
+    if (dead_child == -1) 
+    {
+        perror("wait");
+    } 
+else 
+    {
+        printf("Child process (PID: %d) has terminated.\n", dead_child);
+        if (WIFEXITED(status)) 
+        {
+            printf("Child exited with status: %d\n", WEXITSTATUS(status));
+        }
+    }
+}
+
+void handle_alarm(int signum) 
+{
+    printf("Alarm went off! Killing the child process (PID: %d)!\n", child_pid);
+    kill(child_pid, SIGKILL);
+}
+
+int main() 
+{
+    // Set up signal handlers
+    signal(SIGCHLD, handle_child_death);
+    signal(SIGALRM, handle_alarm);
+
+    child_pid = fork();
+
+    if (child_pid < 0) 
+    {
+        perror("fork");
+        exit(EXIT_FAILURE);
+    }
+
+    if (child_pid == 0) 
+    { 
+        // Child process
+        // Simulate a long-running process
+        printf("Child process (PID: %d): Running...\n", getpid());
+        while (1) 
+        {
+            // Simulating work
+            printf("Child process is working...\n");
+            sleep(1); // Sleep to avoid busy waiting
+        }
+    } 
+else 
+    { 
+        // Parent process
+        // Set an alarm for 5 seconds
+        alarm(5);
+
+        // Wait for the child to complete or be killed
+        while (1) 
+        {
+            pause(); // Wait for signals
+        }
+    }
+
+return 0;
+}
+
+*******************
+
+SLIP 9.
+/*Slip 9 Q1.Write a program to read the contents of current dirctory.display the name of the all files and subdirectories and number of all subdirectories in current directory.*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <dirent.h>
+
+int main() 
+{
+    DIR *directory;
+    struct dirent *entry;
+    int subDirCount = 0;
+
+    // Open the current directory
+    directory = opendir(".");
+    if (directory == NULL) 
+    {
+        perror("opendir");
+        return EXIT_FAILURE;
+    }
+
+    // Read the contents of the directory
+    printf("subdirectories of the current directory:\n");
+    while ((entry = readdir(directory)) != NULL) 
+    {
+        // Skip the "." and ".." entries
+        if (entry->d_name[0] != '.') 
+        {
+            printf("%s\n", entry->d_name);
+            subDirCount++;
+        }
+    }
+
+    // Close the directory
+    closedir(directory);
+
+    // Display the total count
+    printf("\nTotal number subdirectories: %d\n", subDirCount);
+
+return EXIT_SUCCESS;
+}
+
+
+/*Slip 9 Q2.Handle the two-way communication between parent and child process using pipe.*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+
+int main()
+{
+    int parent_to_child_pipe[2];
+    int child_to_parent_pipe[2];
+    pid_t child_pid;
+
+    if (pipe(parent_to_child_pipe) == -1 || pipe(child_to_parent_pipe) == -1)
+   {
+        perror("Pipe creation failed");
+        exit(EXIT_FAILURE);
+   }
+
+    child_pid = fork();
+
+    if (child_pid < 0)
+    {
+        perror("Fork failed");
+        exit(EXIT_FAILURE);
+    }
+
+    if (child_pid == 0)
+{
+        // This is the child process
+
+        // Close unused ends of the pipes
+        close(parent_to_child_pipe[1]);
+        close(child_to_parent_pipe[0]);
+
+        char message[] = "Hello from the child process!\n\n";
+        char received_message[100];
+
+        // Read from the parent and write to the parent
+        read(parent_to_child_pipe[0], received_message, sizeof(received_message));
+        printf("Child received: %s\n\n", received_message);
+        write(child_to_parent_pipe[1], "Message from child to parent", 28);
+
+        // Close the ends of the pipes in the child
+        close(parent_to_child_pipe[0]);
+        close(child_to_parent_pipe[1]);
+
+        exit(EXIT_SUCCESS);
+}
+
+else
+   {
+        // This is the parent process
+
+        // Close unused ends of the pipes
+        close(parent_to_child_pipe[0]);
+        close(child_to_parent_pipe[1]);
+
+        char message[] = "Hello from the parent process!";
+        char received_message[100];
+
+        // Write to the child and read from the child
+        write(parent_to_child_pipe[1], message, sizeof(message));
+        read(child_to_parent_pipe[0], received_message, sizeof(received_message));
+        printf("Parent received: %s\n", received_message);
+
+        // Close the ends of the pipes in the parent
+        close(parent_to_child_pipe[1]);
+        close(child_to_parent_pipe[0]);
+   }
+
+return 0;
+}
+
+*******************
+
+SLIP 10.
+/*Slip 10 Q1.Write a c program to identify the type(dirctory,character device,block device,regular file,FIFO or pipe,symbolic link or socket)of given file using stat() system call.*/
+#include<stdio.h>
+#include<sys/stat.h>
+
+int main(int argc, char *argv[])
+{
+	if (argc != 2)
+	{
+		printf("Usage: %s <file_path>\n",argv[0]);
+		return 1;
+	}
+
+	struct stat fileStat;
+
+	if (stat(argv[1], &fileStat) < 0)
+	{
+		perror("stat");
+		return 1;
+	}
+
+	printf("File type: ");
+
+	if (S_ISDIR(fileStat.st_mode))
+	{
+		printf("Directory\n");
+	}
+	else if (S_ISCHR(fileStat.st_mode))
+	{
+		printf("Character Device\n");
+	}
+	else if (S_ISBLK(fileStat.st_mode))
+	{
+		printf("Block Device\n");
+	}
+	else if (S_ISREG(fileStat.st_mode))
+	{
+		printf("Regular File\n");
+	}
+	else if (S_ISFIFO(fileStat.st_mode))
+	{
+		printf("FIFO or pipe\n");
+	}
+	else if (S_ISLNK(fileStat.st_mode))
+	{
+		printf("Symbolic Link\n");
+	}
+	else if (S_ISSOCK(fileStat.st_mode))
+	{
+		printf("Socket\n");
+	}
+	else
+	{
+		printf("Unknown\n");
+	}
+
+return 0;
+}
+
+
+/*Slip 10 Q2.Write a C program that illustrates suspending and resuming processes using signals.*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <signal.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+
+void handler(int signum) 
+{
+    // Signal handler for SIGUSR1
+    if (signum == SIGUSR1) 
+    {
+        printf("Child process: Received SIGUSR1. Resuming...\n");
+    }
+}
+
+int main() 
+{
+    pid_t pid;
+    struct sigaction sa;
+
+    // Setting up the signal handler for SIGUSR1
+    sa.sa_handler = handler;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = 0;
+
+    if (sigaction(SIGUSR1, &sa, NULL) == -1) 
+    {
+        perror("sigaction");
+        exit(EXIT_FAILURE);
+    }
+
+    pid = fork();
+
+    if (pid < 0) 
+    {
+        perror("fork");
+        exit(EXIT_FAILURE);
+    }
+
+    if (pid == 0) 
+   { 
+        // Child process
+        while (1) 
+        {
+            printf("Child process: Running...\n");
+            sleep(2);
+        }
+    } 
+else 
+   { 
+        // Parent process
+        sleep(5); // Allow the child to run for a bit
+        printf("Parent process: Sending SIGSTOP to child...\n");
+        kill(pid, SIGSTOP); // Suspend the child process
+
+        sleep(5); // Suspend for a while
+
+        printf("Parent process: Sending SIGCONT to child...\n");
+        kill(pid, SIGCONT); // Resume the child process
+
+        // Wait for the child process to finish
+        wait(NULL);
+        printf("Parent process: Child has terminated.\n");
+    }
+
+return 0;
+}
+
+*******************
+
+SLIP 11.
+/*Slip 11 Q1.Write a C program to display the last access and modified time of a given file.*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <sys/stat.h>
+#include <time.h>
+
+void display_file_times(const char *filename) 
+{
+    struct stat fileStat;
+
+    // Get file status
+    if (stat(filename, &fileStat) != 0) 
+    {
+        perror("stat");
+        exit(EXIT_FAILURE);
+    }
+
+    // Convert time from seconds to human-readable format
+    char accessTime[100];
+    char modifyTime[100];
+    struct tm *tm_info;
+
+    // Last access time
+    tm_info = localtime(&fileStat.st_atime);
+    strftime(accessTime, sizeof(accessTime), "%Y-%m-%d %H:%M:%S", tm_info);
+
+    // Last modified time
+    tm_info = localtime(&fileStat.st_mtime);
+    strftime(modifyTime, sizeof(modifyTime), "%Y-%m-%d %H:%M:%S", tm_info);
+
+    // Display the times
+    printf("File: %s\n", filename);
+    printf("Last Access Time: %s\n", accessTime);
+    printf("Last Modified Time: %s\n", modifyTime);
+}
+
+int main(int argc, char *argv[]) 
+{
+    // Check if the filename is provided
+    if (argc != 2) 
+    {
+        fprintf(stderr, "Usage: %s <filename>\n", argv[0]);
+        return EXIT_FAILURE;
+    }
+
+    display_file_times(argv[1]);
+
+return EXIT_SUCCESS;
+}
+
+
+/*Slip11 Q2.Write a C program to implement the following unix/linux command (use fork, pipe and exec system call). Your program should block the signal Ctrl-C and Ctrl-\ signal during the execution.ls –l | wc –l.*/       
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <signal.h>
+
+void block_signals() 
+{
+    sigset_t mask;
+    sigemptyset(&mask);
+    sigaddset(&mask, SIGINT);
+    sigaddset(&mask, SIGQUIT);
+    sigprocmask(SIG_BLOCK, &mask, NULL);
+}
+
+int main() 
+{
+    int pipefd[2];
+
+    // Create a pipe
+    if (pipe(pipefd) == -1) 
+    {
+        perror("pipe");
+        exit(EXIT_FAILURE);
+    }
+
+    // Block SIGINT and SIGQUIT signals
+    block_signals();
+
+    // Create first child process to execute `ls -l`
+    pid_t pid1 = fork();
+    if (pid1 < 0) 
+    {
+        perror("fork");
+        exit(EXIT_FAILURE);
+    }
+
+    if (pid1 == 0) 
+    {
+        // Child process 1: Execute `ls -l`
+        dup2(pipefd[1], STDOUT_FILENO); // Redirect stdout to pipe
+        close(pipefd[0]); // Close unused read end
+        close(pipefd[1]); // Close write end after duplicating
+        execlp("ls", "ls", "-l", NULL);
+        perror("execlp ls");
+        exit(EXIT_FAILURE);
+    }
+
+    // Create second child process to execute `wc -l`
+    pid_t pid2 = fork();
+    if (pid2 < 0) 
+    {
+        perror("fork");
+        exit(EXIT_FAILURE);
+    }
+
+    if (pid2 == 0) 
+    {
+        // Child process 2: Execute `wc -l`
+        dup2(pipefd[0], STDIN_FILENO); // Redirect stdin to pipe
+        close(pipefd[1]); // Close unused write end
+        close(pipefd[0]); // Close read end after duplicating
+        execlp("wc", "wc", "-l", NULL);
+        perror("execlp wc");
+        exit(EXIT_FAILURE);
+    }
+
+    // Parent process
+    close(pipefd[0]); // Close read end of the pipe
+    close(pipefd[1]); // Close write end of the pipe
+
+    // Wait for both child processes to complete
+    wait(NULL);
+    wait(NULL);
+
+return 0;
+}
+
+*******************
+
+SLIP 12.
+/*Slip 12 Q1.Write a C Program that demonstrates redirection of standard output to a file.*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <fcntl.h>
+
+int main() 
+{
+    int fd;
+
+    // Open the file output.txt for writing, create it if it doesn't exist
+    fd = open("output.txt", O_CREAT | O_WRONLY | O_TRUNC, 0644);
+    if (fd == -1) 
+    {
+        perror("open");
+        exit(EXIT_FAILURE);
+    }
+
+    // Redirect standard output (stdout) to the file
+    if (dup2(fd, STDOUT_FILENO) == -1) 
+    {
+        perror("dup2");
+        exit(EXIT_FAILURE);
+    }
+
+    // Close the original file descriptor since we no longer need it
+    close(fd);
+
+    // Now any printf statements will go to output.txt
+    printf("This will be written to the file output.txt\n");
+    printf("Hello, World!\n");
+
+    // Close standard output
+    fflush(stdout);  // Flush the output buffer
+return EXIT_SUCCESS;
+}
+
+
+/*Slip 12 Q2.Write a C program which creates a child process and child process catches a signal SIGHUP, SIGINT and SIGQUIT. The Parent process send a SIGHUP or SIGINT signal after every 3 seconds, at the end of 15 second parent send SIGQUIT signal to child and child terminates by displaying message "My Papa has Killed me!!!”.*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <signal.h>
+#include <string.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+
+void handle_sighup(int sig) 
+{
+    printf("Child: Caught SIGHUP (signal %d)\n", sig);
+}
+
+void handle_sigint(int sig) 
+{
+    printf("Child: Caught SIGINT (signal %d)\n", sig);
+}
+
+void handle_sigquit(int sig) 
+{
+    printf("My Papa has Killed me!!!\n");
+    exit(0);  // Terminate the child process
+}
+
+int main() 
+{
+    pid_t pid = fork();
+
+    if (pid < 0) 
+    {
+        perror("fork");
+        exit(EXIT_FAILURE);
+    }
+
+    if (pid == 0) 
+    {
+        // Child process
+        signal(SIGHUP, handle_sighup);
+        signal(SIGINT, handle_sigint);
+        signal(SIGQUIT, handle_sigquit);
+
+        // Keep the child process running to catch signals
+        while (1) 
+        {
+            pause();  // Wait for signals
+        }
+    } 
+else 
+    {
+        // Parent process
+        for (int i = 0; i < 5; i++) 
+        {
+            sleep(3);  // Wait for 3 seconds
+            if (i < 4) 
+            {
+                // Send SIGHUP or SIGINT
+                if (i % 2 == 0) 
+                {
+                    kill(pid, SIGHUP);  // Send SIGHUP on even iterations
+                } 
+else 
+                {
+                    kill(pid, SIGINT);  // Send SIGINT on odd iterations
+                }
+            }
+        }
+        sleep(3);  // Wait for another 3 seconds before sending SIGQUIT
+        kill(pid, SIGQUIT);  // Send SIGQUIT signal
+
+        // Wait for child to terminate
+        wait(NULL);
+    }
+
+return 0;
+}
+
+*******************
+
+SLIP 13.
+/*Slip 13 Q1.Write a C program to display the last access and modified time of a given file.*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <sys/stat.h>
+#include <time.h>
+
+void display_file_times(const char *filename) 
+{
+    struct stat fileStat;
+
+    // Get file status
+    if (stat(filename, &fileStat) != 0) 
+    {
+        perror("stat");
+        exit(EXIT_FAILURE);
+    }
+
+    // Convert time from seconds to human-readable format
+    char accessTime[100];
+    char modifyTime[100];
+    struct tm *tm_info;
+
+    // Last access time
+    tm_info = localtime(&fileStat.st_atime);
+    strftime(accessTime, sizeof(accessTime), "%Y-%m-%d %H:%M:%S", tm_info);
+
+    // Last modified time
+    tm_info = localtime(&fileStat.st_mtime);
+    strftime(modifyTime, sizeof(modifyTime), "%Y-%m-%d %H:%M:%S", tm_info);
+
+    // Display the times
+    printf("File: %s\n", filename);
+    printf("Last Access Time: %s\n", accessTime);
+    printf("Last Modified Time: %s\n", modifyTime);
+}
+
+int main(int argc, char *argv[]) 
+{
+    // Check if the filename is provided
+    if (argc != 2) 
+    {
+        fprintf(stderr, "Usage: %s <filename>\n", argv[0]);
+        return EXIT_FAILURE;
+    }
+
+    display_file_times(argv[1]);
+
+return EXIT_SUCCESS;
+}
+
+
+/*Slip 13 Q2.Write a Cprogram to demonstrates the different behaviour that can be seen with automatic, global, register, static and volatile variables (Use setjmp() and longjmp) system call).*
+#include <stdio.h>
+#include <setjmp.h>
+
+// Global variable
+int global_var = 1;
+
+// Static variable
+static int static_var = 1;
+
+// Volatile variable
+volatile int volatile_var = 1;
+
+jmp_buf buffer;
+
+void demonstrate_variables() 
+{
+    // Automatic (local) variable
+    int auto_var = 1;
+
+    // Register variable
+    register int reg_var = 1;
+
+    printf("Before longjmp:\n");
+    printf("  Global Variable: %d\n", global_var);
+    printf("  Static Variable: %d\n", static_var);
+    printf("  Automatic Variable: %d\n", auto_var);
+    printf("  Register Variable: %d\n", reg_var);
+    printf("  Volatile Variable: %d\n", volatile_var);
+
+    // Change the values of all variables
+    global_var++;
+    static_var++;
+    auto_var++;
+    reg_var++;
+    volatile_var++;
+
+    // Use longjmp to go back to the setjmp point
+    longjmp(buffer, 1);  // Jump back to setjmp with return value 1
+
+    // This code won't be reached because of longjmp
+    printf("This will never print.\n");
+}
+
+int main() 
+{
+    if (setjmp(buffer) == 0) 
+    {
+        // First time setjmp is called
+        printf("Calling demonstrate_variables()...\n");
+        demonstrate_variables();
+    } 
+else 
+    {
+        // After longjmp, execution continues here
+        printf("\nAfter longjmp:\n");
+        printf("  Global Variable: %d\n", global_var);
+        printf("  Static Variable: %d\n", static_var);
+        printf("  Volatile Variable: %d\n", volatile_var);
+
+        // Automatic and register variables are lost after longjmp
+        // They are not preserved across function calls or jumps.
+        printf("  Automatic Variable and Register Variable are not preserved after longjmp.\n");
+    }
+
+return 0;
+}
+
+*******************
+
+SLIP 14.
+/*Slip 14 Q1.Generate child process to create unnamed pipe and parent process will read from it.*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <string.h>
+
+#define BUFFER_SIZE 100
+
+int main() 
+{
+    int pipefd[2]; // Array to hold the file descriptors for the pipe
+    pid_t pid;
+    char buffer[BUFFER_SIZE];
+
+    // Create the pipe
+    if (pipe(pipefd) == -1) 
+    {
+        perror("pipe");
+        exit(EXIT_FAILURE);
+    }
+
+    // Create a child process
+    pid = fork();
+    if (pid < 0) 
+    {
+        perror("fork");
+        exit(EXIT_FAILURE);
+    }
+
+    if (pid == 0) 
+   {
+        // Child process: close the read end of the pipe
+        close(pipefd[0]);
+
+        // Write a message to the pipe
+        const char *message = "Hello from the child process!";
+        write(pipefd[1], message, strlen(message) + 1); // +1 to include the null terminator
+
+        // Close the write end
+        close(pipefd[1]);
+        exit(EXIT_SUCCESS);
+   } 
+else 
+   {
+        // Parent process: close the write end of the pipe
+        close(pipefd[1]);
+
+        // Read the message from the pipe
+        read(pipefd[0], buffer, BUFFER_SIZE);
+
+        // Print the message received from the child
+        printf("Parent received: %s\n", buffer);
+
+        // Close the read end
+        close(pipefd[0]);
+
+        // Wait for the child process to finish
+        wait(NULL);
+    }
+
+return EXIT_SUCCESS;
+}
+
+
+/*Slip 14 q2.Write a C program to find file properties such as inode number, number of hard link, File permissions, File size, File access and modification time and so on of a given file using stat() system call.*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <sys/stat.h>
+#include <time.h>
+#include <unistd.h>
+
+void printFilePermissions(mode_t mode) 
+{
+    printf("File Permissions: ");
+    printf((mode & S_IRUSR) ? "r" : "-");
+    printf((mode & S_IWUSR) ? "w" : "-");
+    printf((mode & S_IXUSR) ? "x" : "-");
+    printf((mode & S_IRGRP) ? "r" : "-");
+    printf((mode & S_IWGRP) ? "w" : "-");
+    printf((mode & S_IXGRP) ? "x" : "-");
+    printf((mode & S_IROTH) ? "r" : "-");
+    printf((mode & S_IWOTH) ? "w" : "-");
+    printf((mode & S_IXOTH) ? "x" : "-");
+    printf("\n");
+}
+
+int main(int argc, char *argv[]) 
+{
+    // Check if the file name is provided
+    if (argc != 2) 
+    {
+        fprintf(stderr, "Usage: %s <filename>\n", argv[0]);
+        return 1;
+    }
+
+    struct stat fileStat;
+
+    // Get file information
+    if (stat(argv[1], &fileStat) == -1) 
+    {
+        perror("Error retrieving file information");
+        return 1;
+    }
+
+    // Print file properties
+    printf("File: %s\n", argv[1]);
+    printf("Inode Number: %lu\n", (unsigned long)fileStat.st_ino);
+    printf("Number of Hard Links: %lu\n", (unsigned long)fileStat.st_nlink);
+    printFilePermissions(fileStat.st_mode);
+    printf("File Size: %lld bytes\n", (long long)fileStat.st_size);
+    printf("Last Access Time: %s", ctime(&fileStat.st_atime));
+    printf("Last Modification Time: %s", ctime(&fileStat.st_mtime));
+    printf("Last Status Change Time: %s", ctime(&fileStat.st_ctime));
+
+return 0;
+}
+
+*******************
+
+SLIP 15.
+/*Slip 15 Q1.Write a C program to create an unnamed pipe. The child process will write following three messages to pipe and parent process display it.
+Message1 = “Hello World”
+Message2 = “Hello SPPU”
+Message3 = “Linux is Funny”*/
+#include <stdio.h>
+#include <unistd.h>
+#include <stdlib.h>
+#define MSGSIZE 16
+
+char *msg1 = "Hello World";
+char *msg2 = "Hello SPPU";
+char *msg3 = "Linux is funny";
+int main()
+
+{
+	int fd[2],i;
+	char buff[MSGSIZE];
+	if(pipe(fd)<0)
+	exit(1);
+
+	write(fd[1],msg1,MSGSIZE);
+	write(fd[1],msg2,MSGSIZE);
+	write(fd[1],msg3,MSGSIZE);
+	for(i=0;i<3;i++)
+
+	{
+		read(fd[0],buff,MSGSIZE);
+		printf("\n%s",buff);
+	}
+
+return 0;
+}
+
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <string.h>
+
+#define BUFFER_SIZE 100 // Define buffer size for reading from the pipe
+
+int main() 
+{
+    int pipefd[2]; // Pipe file descriptors
+    pid_t pid; // Process ID
+    char buffer[BUFFER_SIZE]; // Buffer to hold the messages
+
+    // Create the pipe
+    if (pipe(pipefd) == -1) 
+    {
+        perror("pipe");
+        exit(EXIT_FAILURE);
+    }
+
+    // Create a child process
+    pid = fork();
+    if (pid < 0) 
+    {
+        perror("fork");
+        exit(EXIT_FAILURE);
+    }
+
+    // Child process
+    if (pid == 0) 
+    {
+        // Close the read end of the pipe
+        close(pipefd[0]);
+
+        // Messages to be written to the pipe
+        const char *messages[] = 
+        {
+            "Hello World",
+            "Hello SPPU",
+            "Goodbye"
+        };
+
+        // Write messages to the pipe
+        for (int i = 0; i < 3; i++) 
+        {
+            write(pipefd[1], messages[i], strlen(messages[i]) + 1);
+        }
+
+        // Close the write end of the pipe
+        close(pipefd[1]);
+        exit(EXIT_SUCCESS); // Exit child process
+    } 
+
+    // Parent process
+    else 
+   {
+        // Close the write end of the pipe
+        close(pipefd[1]);
+
+        // Read messages from the pipe
+        for (int i = 0; i < 3; i++) 
+        {
+            read(pipefd[0], buffer, BUFFER_SIZE);
+            printf("Received: %s\n", buffer);
+        }
+
+        // Close the read end of the pipe
+        close(pipefd[0]);
+        wait(NULL); // Wait for child process to finish
+    }
+
+return 0; // Successful execution
+}
+
+
+/*Slip 15 Q2.Write a C program which display the information of a given file similar to given by the unix /linux command on current directory (l.e File Access permission, file name, file type, User id, group id, file size, file access and modified time and so on)ls –l <filename> DO NOT simply exec ls -l <filename> or system command from the program.*/      
+#include <stdio.h>
+#include <stdlib.h>
+#include <sys/stat.h>
+#include <pwd.h>
+#include <grp.h>
+#include <time.h>
+
+void display_file_info(const char *filename) 
+{
+    struct stat fileStat;
+
+    // Get file status
+    if (stat(filename, &fileStat) != 0) 
+    {
+        perror("stat");
+        exit(EXIT_FAILURE);
+    }
+
+    // Determine file type
+    char fileType;
+    if (S_ISREG(fileStat.st_mode)) fileType = '-';
+    else if (S_ISDIR(fileStat.st_mode)) fileType = 'd';
+    else if (S_ISCHR(fileStat.st_mode)) fileType = 'c';
+    else if (S_ISBLK(fileStat.st_mode)) fileType = 'b';
+    else if (S_ISFIFO(fileStat.st_mode)) fileType = 'p';
+    else if (S_ISLNK(fileStat.st_mode)) fileType = 'l';
+    else if (S_ISSOCK(fileStat.st_mode)) fileType = 's';
+    else fileType = '?';
+
+    // File permissions
+    char permissions[10];
+    permissions[0] = fileType;
+    permissions[1] = (fileStat.st_mode & S_IRUSR) ? 'r' : '-';
+    permissions[2] = (fileStat.st_mode & S_IWUSR) ? 'w' : '-';
+    permissions[3] = (fileStat.st_mode & S_IXUSR) ? 'x' : '-';
+    permissions[4] = (fileStat.st_mode & S_IRGRP) ? 'r' : '-';
+    permissions[5] = (fileStat.st_mode & S_IWGRP) ? 'w' : '-';
+    permissions[6] = (fileStat.st_mode & S_IXGRP) ? 'x' : '-';
+    permissions[7] = (fileStat.st_mode & S_IROTH) ? 'r' : '-';
+    permissions[8] = (fileStat.st_mode & S_IWOTH) ? 'w' : '-';
+    permissions[9] = (fileStat.st_mode & S_IXOTH) ? 'x' : '-';
+    permissions[10] = '\0';
+
+    // Get user and group names
+    struct passwd *pw = getpwuid(fileStat.st_uid);
+    struct group *gr = getgrgid(fileStat.st_gid);
+
+    // Convert times to human-readable format
+    char accessTime[100];
+    char modifyTime[100];
+    struct tm *tm_info;
+
+    tm_info = localtime(&fileStat.st_atime);
+    strftime(accessTime, sizeof(accessTime), "%Y-%m-%d %H:%M:%S", tm_info);
+
+    tm_info = localtime(&fileStat.st_mtime);
+    strftime(modifyTime, sizeof(modifyTime), "%Y-%m-%d %H:%M:%S", tm_info);
+
+    // Display file information
+    printf("File: %s\n", filename);
+    printf("Permissions: %s\n", permissions);
+    printf("User ID: %d (%s)\n", fileStat.st_uid, pw ? pw->pw_name : "Unknown");
+    printf("Group ID: %d (%s)\n", fileStat.st_gid, gr ? gr->gr_name : "Unknown");
+    printf("Size: %lld bytes\n", (long long)fileStat.st_size);
+    printf("Last Access Time: %s\n", accessTime);
+    printf("Last Modified Time: %s\n", modifyTime);
+}
+
+int main(int argc, char *argv[]) 
+{
+    // Check if the filename is provided
+    if (argc != 2) 
+    {
+        fprintf(stderr, "Usage: %s <filename>\n", argv[0]);
+        return EXIT_FAILURE;
+    }
+
+    display_file_info(argv[1]);
+
+return EXIT_SUCCESS;
+}
+
+*******************
+
+SLIP 16.
+/*Slip 16 Q1.Write a C program that redirects standard output to a file output.txt. (use of dup and open system call).*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <fcntl.h>
+
+int main() 
+{
+    int fd;
+
+    // Open the file output.txt for writing, create it if it doesn't exist
+    fd = open("output.txt", O_CREAT | O_WRONLY | O_TRUNC, 0644);
+    if (fd == -1) 
+    {
+        perror("open");
+        exit(EXIT_FAILURE);
+    }
+
+    // Duplicate the file descriptor to standard output (stdout)
+    if (dup2(fd, STDOUT_FILENO) == -1) 
+    {
+        perror("dup2");
+        close(fd);
+        exit(EXIT_FAILURE);
+    }
+
+    // Close the original file descriptor since it's no longer needed
+    close(fd);
+
+    // Now any printf statements will go to output.txt
+    printf("This output will be redirected to the file output.txt\n");
+    printf("Hello, World!\n");
+
+    // Flush the output to ensure everything is written
+    fflush(stdout);
+
+    return EXIT_SUCCESS;
+}
+
+
+/*Slip 16 Q2.Write a c program which receives file names as command line arguments and display those filenames in ascending order according to their sizes.*/
+#include <stdio.h>
+#include <sys/types.h>
+#include <sys/stat.h>
+#include <unistd.h>
+void bubbleSort(char *files[],int n)
+	{
+		int i,j;
+		char *temp;
+		for(i=0;i<n-1;i++)
+		{
+			for(j=0;j<n-i-1;j++)
+			{
+				struct stat stat1,stat2;
+				stat(files[j],&stat1);
+				stat(files[j+1],&stat2);
+				if(stat1.st_size >stat2.st_size)
+				{
+					temp = files[j];
+					files[j]=files[j+1];
+					files[j+1]=temp;
+				}
+			}
+		}
+	}
+int main(int argc,char *argv[])
+{
+		int i;
+		if(argc <2)
+	{
+		printf("Usage :%s<file1><file2>....<fileN>\n",argv[0]);
+		return 1;
+	}
+		bubbleSort(argv +1,argc-1);
+	printf("files sorted by size in accending order:\n");
+	for(i=1;i<argc;i++)
+	{
+		struct stat fileStat;
+		if(stat(argv[i],&fileStat)==-1)
+		{
+			perror("stat");
+			return 1;
+		}
+		printf("%s -%d bytes\n",argv[i],(long)fileStat.st_size);
+	}
+return 0;
+}
+
+*******************
+
+SLIP 17.
+/*Slip 17 Q1.Write a C program to display the given message ‘n’ times. (make a use of setjmp and longjmp system call).*/ 
+#include <stdio.h>
+#include <stdlib.h>
+#include <setjmp.h>
+
+jmp_buf buf;
+
+void display_message(const char *message, int n) 
+{
+    if (n <= 0) 
+    {
+        longjmp(buf, 1);  // Jump back to the point of setjmp if n <= 0
+    }
+    printf("%s\n", message);
+    display_message(message, n - 1);  // Recursive call to print the message n times
+}
+
+int main() 
+{
+    const char *message = "Hello, World!";
+    int n;
+
+    // Set the jump point
+    if (setjmp(buf)) 
+    {
+        printf("Finished displaying the message.\n");
+        return 0;  // Exit the program if returning from longjmp
+    }
+
+    printf("Enter the number of times to display the message: ");
+    scanf("%d", &n);
+
+    display_message(message, n);
+
+    return 0;
+}
+
+
+/*Slip 17 Q2.Write a C program to display all the files from current dirctory which are created in particular month.*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <dirent.h>
+#include <sys/stat.h>
+#include <time.h>
+
+// Array of month names
+const char *month_names[] = { "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December" };
+
+int main(int argc, char *argv[]) 
+{
+    if (argc != 2) 
+    {
+        fprintf(stderr, "Usage: %s <month_number>\n", argv[0]);
+        return 1;
+    }
+
+    int target_month = atoi(argv[1]);
+   
+    if (target_month < 1 || target_month > 12) 
+    {
+        fprintf(stderr, "Invalid month number. Please provide a number between 1 and 12.\n");
+        return 2;
+    }
+
+    struct tm current_time;
+    time_t now;
+    time(&now);
+    localtime_r(&now, &current_time);
+
+    DIR *dir = opendir(".");
+   
+    if (dir == NULL) 
+    {
+        perror("opendir");
+        return 3;
+    }
+
+    struct dirent *entry;
+    while ((entry = readdir(dir)) != NULL) 
+    {
+        struct stat fileStat;
+
+        if (stat(entry->d_name, &fileStat) == -1) 
+        {
+            perror("stat");
+            continue;
+        }
+
+        struct tm file_time;
+        localtime_r(&fileStat.st_mtime, &file_time);
+
+        if (file_time.tm_mon + 1 == target_month) 
+        {
+            char formatted_time[100];
+            strftime(formatted_time, sizeof(formatted_time), "%b %Y", &file_time);
+
+            printf("%s (%s)\n", entry->d_name, formatted_time);
+        }
+    }
+
+    closedir(dir);
+
+    return 0;
+}
+
+*******************
+
+SLIP 18.
+/*Slip 18 Q1.Write a C program to send SIGALRM signal by child process to parent process and parent process make a provision to catch the signal and display alarm is fired.(Use Kill, fork, signal and sleep system call).*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <signal.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+
+// Function to handle SIGALRM signal in the parent process
+void handle_alarm(int signum) 
+{
+    printf("Parent process: Alarm is fired!\n");
+}
+
+int main() 
+{
+    pid_t child_pid;
+
+    // Set up the signal handler for SIGALRM
+    signal(SIGALRM, handle_alarm);
+
+    child_pid = fork();
+
+    if (child_pid < 0) 
+    {
+        perror("fork");
+        exit(EXIT_FAILURE);
+    }
+
+    if (child_pid == 0) 
+    { 
+        // Child process
+        // Sleep for 3 seconds before sending the alarm
+        sleep(3);
+        printf("Child process (PID: %d): Sending SIGALRM to parent (PID: %d)...\n", getpid(), getppid());
+        kill(getppid(), SIGALRM); // Send SIGALRM to the parent
+        exit(0); // Terminate the child process
+    } 
+else 
+    { 
+        // Parent process
+        // Wait for the child to finish
+        wait(NULL);
+        printf("Parent process (PID: %d): Child has terminated.\n", getpid());
+    }
+
+    return 0;
+}
+
+
+/*Slip 18 Q2.Write C program that will only list all regular files in alphabetical order from current directory.*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <dirent.h>
+#include <sys/stat.h>
+#include <string.h>
+
+#define MAX_FILES 1024
+
+// Structure to hold file names for sorting
+typedef struct 
+{
+    char *name;
+} 
+FileEntry;
+
+// Comparison function for qsort
+int compare(const void *a, const void *b) 
+{
+    FileEntry *fileA = (FileEntry *)a;
+    FileEntry *fileB = (FileEntry *)b;
+    return strcmp(fileA->name, fileB->name);
+}
+
+int main() 
+{
+    DIR *dir;
+    struct dirent *entry;
+    struct stat fileStat;
+    FileEntry files[MAX_FILES];
+    int count = 0;
+
+    // Open the current directory
+    dir = opendir(".");
+    if (dir == NULL) 
+    {
+        perror("opendir");
+        return EXIT_FAILURE;
+    }
+
+    // Read entries from the directory
+    while ((entry = readdir(dir)) != NULL) 
+   {
+        // Ignore "." and ".."
+        if (strcmp(entry->d_name, ".") != 0 && strcmp(entry->d_name, "..") != 0) 
+       {
+            // Get file status
+            if (stat(entry->d_name, &fileStat) == 0) 
+           {
+                // Check if it's a regular file
+                if (S_ISREG(fileStat.st_mode)) 
+                {
+                    // Add to the list of files
+                    files[count].name = strdup(entry->d_name); // Duplicate the name
+                    count++;
+                }
+            }
+        }
+    }
+
+    // Close the directory
+    closedir(dir);
+
+    // Sort the file names alphabetically
+    qsort(files, count, sizeof(FileEntry), compare);
+
+    // Print the sorted list of regular files
+    printf("Regular files in alphabetical order:\n");
+    for (int i = 0; i < count; i++) 
+    {
+        printf("%s\n", files[i].name);
+        free(files[i].name); // Free the duplicated name
+    }
+
+    return EXIT_SUCCESS;
+}
+
+*******************
+
+SLIP 19.
+/*Slip 19 Q1.Write a cprogram to map a given file in memory and display the contents of mapped file in reverse.*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <fcntl.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+void display_reverse(const char *mapped, size_t length) 
+{
+    // Print the contents in reverse order
+    for (size_t i = length; i > 0; i--) 
+    {
+        putchar(mapped[i - 1]);
+    }
+}
+
+int main(int argc, char *argv[]) 
+{
+    if (argc != 2) 
+    {
+        fprintf(stderr, "Usage: %s <filename>\n", argv[0]);
+        return EXIT_FAILURE;
+    }
+
+    const char *filename = argv[1];
+    int fd;
+    struct stat fileStat;
+
+    // Open the file
+    fd = open(filename, O_RDONLY);
+    if (fd == -1) 
+    {
+        perror("open");
+        return EXIT_FAILURE;
+    }
+
+    // Get the file size
+    if (fstat(fd, &fileStat) == -1) 
+    {
+        perror("fstat");
+        close(fd);
+        return EXIT_FAILURE;
+    }
+
+    size_t length = fileStat.st_size;
+
+    // Map the file to memory
+    char *mapped = mmap(NULL, length, PROT_READ, MAP_PRIVATE, fd, 0);
+    if (mapped == MAP_FAILED) 
+    {
+        perror("mmap");
+        close(fd);
+        return EXIT_FAILURE;
+    }
+
+    // Close the file descriptor as it's no longer needed
+    close(fd);
+
+    // Display the contents in reverse
+    display_reverse(mapped, length);
+
+    // Unmap the memory
+    if (munmap(mapped, length) == -1) 
+    {
+        perror("munmap");
+        return EXIT_FAILURE;
+    }
+
+    return EXIT_SUCCESS;
+}
+
+
+/*Slip 19 Q2.Write a C Program that will only list all subdirectories in alphabetical  oreder from current directory.*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <dirent.h>
+
+int main(void)
+{
+	struct dirent **namelist;
+	int n;
+	int i=0;
+	n = scandir(".", &namelist, 0, alphasort);
+	if (n <0)
+		perror("scandir");
+	else
+	{
+		while (i<n)
+		{
+			printf("%s\n",namelist[i]->d_name);
+			free(namelist[i]);
+			i++;
+		}
+	free(namelist);
+	}
+}
+
+*******************
+
+SLIP 20.
+/*Slip 20 Q1.Write a C program to get and set the resource limits such as files, memory associated with a process.*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <sys/resource.h>
+#include <unistd.h>
+
+void print_limits(const char *resource_name, struct rlimit *rl) 
+{
+    printf("%s:\n", resource_name);
+    printf("  Soft Limit: %lu\n", (unsigned long)rl->rlim_cur);
+    printf("  Hard Limit: %lu\n", (unsigned long)rl->rlim_max);
+}
+
+int main() 
+{
+    struct rlimit rl;
+
+    // Get and display the maximum number of open files
+    if (getrlimit(RLIMIT_NOFILE, &rl) == 0) 
+    {
+        print_limits("Maximum number of open files", &rl);
+    } 
+else 
+    	{
+        	perror("getrlimit");
+    	}
+
+    // Get and display the maximum size of virtual memory
+    if (getrlimit(RLIMIT_AS, &rl) == 0) 
+    	{
+        	print_limits("Maximum size of virtual memory", &rl);
+    	} 
+else 
+        {
+        	perror("getrlimit");
+        }
+
+    // Modify the limits
+    printf("\nSetting new limits...\n");
+
+    // Set new limit for maximum number of open files
+    rl.rlim_cur = 1024;  // New soft limit
+    rl.rlim_max = 2048;  // New hard limit
+    if (setrlimit(RLIMIT_NOFILE, &rl) != 0) 
+	{
+        	perror("setrlimit (RLIMIT_NOFILE)");
+    	} 
+else 
+	{
+        	printf("Successfully set new limits for maximum open files.\n");
+    	}
+
+    // Set new limit for maximum size of virtual memory
+    rl.rlim_cur = 1024 * 1024 * 1024;  // 1 GB
+    rl.rlim_max = 2 * 1024 * 1024 * 1024;  // 2 GB
+    if (setrlimit(RLIMIT_AS, &rl) != 0) 
+    {
+        perror("setrlimit (RLIMIT_AS)");
+    } 
+else 
+    {
+        printf("Successfully set new limits for maximum virtual memory size.\n");
+    }
+
+    // Get and display the updated limits
+    printf("\nUpdated Limits:\n");
+    if (getrlimit(RLIMIT_NOFILE, &rl) == 0) 
+    {
+        print_limits("Maximum number of open files", &rl);
+    } 
+else 
+    {
+        perror("getrlimit");
+    }
+
+    if (getrlimit(RLIMIT_AS, &rl) == 0) 
+    {
+        print_limits("Maximum size of virtual memory", &rl);
+    } 
+else 
+    {
+        perror("getrlimit");
+    }
+
+    return EXIT_SUCCESS;
+}
+
+
+/*Slip 20 Q2.Write a C program to display all the files from current directory and its subdirectory whose size is greater than ’n’ Bytes Where n is accepted from user through command line.*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <dirent.h>
+#include <sys/stat.h>
+#include <string.h>
+
+void list_files(const char *path, size_t n) 
+{
+    DIR *dir;
+    struct dirent *entry;
+    struct stat fileStat;
+
+    // Open the directory
+    dir = opendir(path);
+    if (dir == NULL) 
+    {
+        perror("opendir");
+        return;
+    }
+
+    // Read entries from the directory
+    while ((entry = readdir(dir)) != NULL) 
+   {
+        // Ignore "." and ".."
+        if (strcmp(entry->d_name, ".") != 0 && strcmp(entry->d_name, "..") != 0) 
+       {
+            char fullPath[1024];
+            snprintf(fullPath, sizeof(fullPath), "%s/%s", path, entry->d_name);
+
+            // Get file status
+            if (stat(fullPath, &fileStat) == 0) 
+	   {
+                // Check if it's a regular file
+                if (S_ISREG(fileStat.st_mode) && fileStat.st_size > n) 
+                {
+                    printf("%s (Size: %lld bytes)\n", fullPath, (long long)fileStat.st_size);
+                }
+                	// If it's a directory, recurse into it
+                	else if (S_ISDIR(fileStat.st_mode)) 
+                {
+                    list_files(fullPath, n);
+                }
+            } 
+else 
+ 	    	{
+                	perror("stat");
+            	}
+       }
+   }
+
+    // Close the directory
+    closedir(dir);
+}
+
+int main(int argc, char *argv[]) 
+{
+    if (argc != 2) 
+    {
+        fprintf(stderr, "Usage: %s <size_in_bytes>\n", argv[0]);
+        return EXIT_FAILURE;
+    }
+
+    size_t n = atoi(argv[1]);
+    if (n == 0) 
+    {
+        fprintf(stderr, "Please enter a valid size greater than 0.\n");
+        return EXIT_FAILURE;
+    }
+
+    // Start listing files from the current directory
+    list_files(".", n);
+
+    return EXIT_SUCCESS;
+}
+
+*******************
+
+SLIP 21.
+/*Slip 21 Q1.Write a C Program to demonstrate the use of atexit() function.*/
+#include <stdio.h>
+#include <stdlib.h>
+
+// Function to be called at exit
+void goodbye() 
+{
+    printf("Goodbye! The program is ending.\n");
+}
+
+// Another function to be called at exit
+void save_data() 
+{
+    printf("Saving data before exiting...\n");
+}
+
+int main() 
+{
+    // Register the functions to be called at exit
+    atexit(goodbye);
+    atexit(save_data);
+
+    printf("Program is running...\n");
+
+    // Simulating some tasks in the program
+    printf("Doing some tasks...\n");
+
+    // When the program ends, the registered functions will be called
+    return 0;
+}
+
+
+/*Slip 21 Q2.Write a C Program that will only list all subdirectories in alphabetical  oreder from current directory.*/
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <dirent.h>
+
+int main(void)
+{
+	struct dirent **namelist;
+	int n;
+	int i=0;
+	n = scandir(".", &namelist, 0, alphasort);
+	if (n <0)
+		perror("scandir");
+	else
+	{
+		while (i<n)
+		{
+			printf("%s\n",namelist[i]->d_name);
+			free(namelist[i]);
+			i++;
+		}
+	free(namelist);
+	}
+}
+
+*******************
+
+SLIP 22.
+/*Slip 22 Q1.Write a C program to display the given message ‘n’ times. (make a use of setjmp and longjmp system call).*/ 
+#include <stdio.h>
+#include <stdlib.h>
+#include <setjmp.h>
+
+jmp_buf buf;
+
+void display_message(const char *message, int n) 
+{
+    if (n <= 0) 
+    {
+        longjmp(buf, 1);  // Jump back to the point of setjmp if n <= 0
+    }
+    printf("%s\n", message);
+    display_message(message, n - 1);  // Recursive call to print the message n times
+}
+
+int main() 
+{
+    const char *message = "Hello, World!";
+    int n;
+
+    // Set the jump point
+    if (setjmp(buf)) 
+    {
+        printf("Finished displaying the message.\n");
+        return 0;  // Exit the program if returning from longjmp
+    }
+
+    printf("Enter the number of times to display the message: ");
+    scanf("%d", &n);
+
+    display_message(message, n);
+
+    return 0;
+}
+
+
+/*Slip 22 Q2.Write a C program which display the information of a given file similar to given by the unix /linux command on current directory (l.e File Access permission, file name, file type, User id, group id, file size, file access and modified time and so on)ls –l <filename> DO NOT simply exec ls -l <filename> or system command from the program.*/      
+#include <stdio.h>
+#include <stdlib.h>
+#include <sys/stat.h>
+#include <pwd.h>
+#include <grp.h>
+#include <time.h>
+
+void display_file_info(const char *filename) 
+{
+    struct stat fileStat;
+
+    // Get file status
+    if (stat(filename, &fileStat) != 0) 
+    {
+        perror("stat");
+        exit(EXIT_FAILURE);
+    }
+
+    // Determine file type
+    char fileType;
+    if (S_ISREG(fileStat.st_mode)) fileType = '-';
+    else if (S_ISDIR(fileStat.st_mode)) fileType = 'd';
+    else if (S_ISCHR(fileStat.st_mode)) fileType = 'c';
+    else if (S_ISBLK(fileStat.st_mode)) fileType = 'b';
+    else if (S_ISFIFO(fileStat.st_mode)) fileType = 'p';
+    else if (S_ISLNK(fileStat.st_mode)) fileType = 'l';
+    else if (S_ISSOCK(fileStat.st_mode)) fileType = 's';
+    else fileType = '?';
+
+    // File permissions
+    char permissions[10];
+    permissions[0] = fileType;
+    permissions[1] = (fileStat.st_mode & S_IRUSR) ? 'r' : '-';
+    permissions[2] = (fileStat.st_mode & S_IWUSR) ? 'w' : '-';
+    permissions[3] = (fileStat.st_mode & S_IXUSR) ? 'x' : '-';
+    permissions[4] = (fileStat.st_mode & S_IRGRP) ? 'r' : '-';
+    permissions[5] = (fileStat.st_mode & S_IWGRP) ? 'w' : '-';
+    permissions[6] = (fileStat.st_mode & S_IXGRP) ? 'x' : '-';
+    permissions[7] = (fileStat.st_mode & S_IROTH) ? 'r' : '-';
+    permissions[8] = (fileStat.st_mode & S_IWOTH) ? 'w' : '-';
+    permissions[9] = (fileStat.st_mode & S_IXOTH) ? 'x' : '-';
+    permissions[10] = '\0';
+
+    // Get user and group names
+    struct passwd *pw = getpwuid(fileStat.st_uid);
+    struct group *gr = getgrgid(fileStat.st_gid);
+
+    // Convert times to human-readable format
+    char accessTime[100];
+    char modifyTime[100];
+    struct tm *tm_info;
+
+    tm_info = localtime(&fileStat.st_atime);
+    strftime(accessTime, sizeof(accessTime), "%Y-%m-%d %H:%M:%S", tm_info);
+
+    tm_info = localtime(&fileStat.st_mtime);
+    strftime(modifyTime, sizeof(modifyTime), "%Y-%m-%d %H:%M:%S", tm_info);
+
+    // Display file information
+    printf("File: %s\n", filename);
+    printf("Permissions: %s\n", permissions);
+    printf("User ID: %d (%s)\n", fileStat.st_uid, pw ? pw->pw_name : "Unknown");
+    printf("Group ID: %d (%s)\n", fileStat.st_gid, gr ? gr->gr_name : "Unknown");
+    printf("Size: %lld bytes\n", (long long)fileStat.st_size);
+    printf("Last Access Time: %s\n", accessTime);
+    printf("Last Modified Time: %s\n", modifyTime);
+}
+
+int main(int argc, char *argv[]) 
+{
+    // Check if the filename is provided
+    if (argc != 2) 
+    {
+        fprintf(stderr, "Usage: %s <filename>\n", argv[0]);
+        return EXIT_FAILURE;
+    }
+
+    display_file_info(argv[1]);
+
+    return EXIT_SUCCESS;
+}
+
+*******************
+
+SLIP 23.
+/*Slip 23 Q1.Write a C program to demonstrate the use of atexit() function.*/
+#include <stdio.h>
+#include <stdlib.h>
+
+// Function to be called at exit
+void goodbye() 
+	{
+    		printf("Goodbye! The program is ending.\n");
+	}	
+
+// Another function to be called at exit
+void save_data() 
+	{
+   		printf("Saving data before exiting...\n");
+	}
+
+int main() 
+{
+    // Register the functions to be called at exit
+    atexit(goodbye);
+    atexit(save_data);
+
+    printf("Program is running...\n");
+
+    // Simulating some tasks in the program
+    printf("Doing some tasks...\n");
+
+    // When the program ends, the registered functions will be called
+    return 0;
+}
+
+
+/*Slip 23 Q2.Write a C program that will read a directory containing a set of files, create a new sub directory called “backup” in same directory and copy all the files from directory to the new sub directory “backup”. You are supposed to use exec() with “cp” command. ( Create child processes that can execute each of the cp commands to copy the file from directory to subdirectory “backup”).*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <dirent.h>
+#include <string.h>
+#include <unistd.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+
+void create_backup_directory(const char *path) 
+{
+    char backup_path[1024];
+    snprintf(backup_path, sizeof(backup_path), "%s/backup", path);
+    
+    // Create the backup directory
+    if (mkdir(backup_path, 0755) == -1) 
+    {
+        perror("mkdir");
+        exit(EXIT_FAILURE);
+    }
+}
+
+void copy_files_to_backup(const char *source_path) 
+{
+    struct dirent *entry;
+    DIR *dp = opendir(source_path);
+    if (dp == NULL) 
+    {
+        perror("opendir");
+        exit(EXIT_FAILURE);
+    }
+
+    // Create the backup directory
+    create_backup_directory(source_path);
+
+    char backup_path[1024];
+    snprintf(backup_path, sizeof(backup_path), "%s/backup", source_path);
+
+    // Loop through the files in the directory
+    while ((entry = readdir(dp)) != NULL) 
+{
+        // Skip the current and parent directory entries
+        if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0) 
+        {
+            continue;
+        }
+
+        // Create the full paths for the source and destination
+        char source_file[1024];
+        char destination_file[1024];
+        snprintf(source_file, sizeof(source_file), "%s/%s", source_path, entry->d_name);
+        snprintf(destination_file, sizeof(destination_file), "%s/%s", backup_path, entry->d_name);
+
+        // Fork a new process to execute the cp command
+        pid_t pid = fork();
+        if (pid < 0) 
+        {
+            perror("fork");
+            exit(EXIT_FAILURE);
+        } 
+else if (pid == 0) 
+        {
+            // Child process
+            execlp("cp", "cp", source_file, destination_file, NULL);
+            // If execlp returns, there was an error
+            perror("execlp");
+            exit(EXIT_FAILURE);
+        } 
+else 
+        {
+            // Parent process
+            wait(NULL); // Wait for the child process to finish
+        }
+}
+
+    closedir(dp);
+}
+
+int main(int argc, char *argv[]) 
+{
+    if (argc != 2) 
+    {
+        fprintf(stderr, "Usage: %s <directory>\n", argv[0]);
+        return EXIT_FAILURE;
+    }
+
+    const char *source_directory = argv[1];
+    copy_files_to_backup(source_directory);
+
+    printf("Backup completed successfully!\n");
+    return EXIT_SUCCESS;
+}
+
+*******************
+
+SLIP 24.
+/*Slip 24 Q1.Write a C program to send SIGALRM signal by child process to parent process and parent process make a provision to catch the signal and display alarm is fired.(Use Kill, fork, signal and sleep system call).*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <signal.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+
+// Function to handle SIGALRM signal in the parent process
+void handle_alarm(int signum) 
+{
+    printf("Parent process: Alarm is fired!\n");
+}
+
+int main() 
+{
+    pid_t child_pid;
+
+    // Set up the signal handler for SIGALRM
+    signal(SIGALRM, handle_alarm);
+
+    child_pid = fork();
+
+    if (child_pid < 0) 
+    {
+        perror("fork");
+        exit(EXIT_FAILURE);
+    }
+
+    if (child_pid == 0) 
+    { 
+        // Child process
+        // Sleep for 3 seconds before sending the alarm
+        sleep(3);
+        printf("Child process (PID: %d): Sending SIGALRM to parent (PID: %d)...\n", getpid(), getppid());
+        kill(getppid(), SIGALRM); // Send SIGALRM to the parent
+        exit(0); // Terminate the child process
+    }
+else 
+    { 
+        // Parent process
+        // Wait for the child to finish
+        wait(NULL);
+        printf("Parent process (PID: %d): Child has terminated.\n", getpid());
+    }
+
+    return 0;
+}
+
+
+/*Slip 24 Q2.Write a c program which receives file names as command line arguments and display those filenames in ascending order according to their sizes.*/
+#include <stdio.h>
+#include <sys/types.h>
+#include <sys/stat.h>
+#include <unistd.h>
+void bubbleSort(char *files[],int n)
+	{
+		int i,j;
+		char *temp;
+		for(i=0;i<n-1;i++)
+		{
+			for(j=0;j<n-i-1;j++)
+			{
+				struct stat stat1,stat2;
+				stat(files[j],&stat1);
+				stat(files[j+1],&stat2);
+				if(stat1.st_size >stat2.st_size)
+				{
+					temp = files[j];
+					files[j]=files[j+1];
+					files[j+1]=temp;
+				}
+			}
+		}
+	}
+int main(int argc,char *argv[])
+{
+		int i;
+		if(argc <2)
+	{
+		printf("Usage :%s<file1><file2>....<fileN>\n",argv[0]);
+		return 1;
+	}
+		bubbleSort(argv +1,argc-1);
+	printf("files sorted by size in accending order:\n");
+	for(i=1;i<argc;i++)
+	{
+		struct stat fileStat;
+		if(stat(argv[i],&fileStat)==-1)
+		{
+			perror("stat");
+			return 1;
+		}
+		printf("%s -%d bytes\n",argv[i],(long)fileStat.st_size);
+	}
+return 0;
+}
+
+*******************
+
+SLIP 25.
+/*Slip 25 Q1.Write a C program to get and set the resource limits such as files,memory associated with a process.*/
+#include <stdio.h>
+#include <sys/resource.h>
+#include <sys/time.h>
+#include <stdlib.h>
+
+void print_limit(const char *limit_name, int resource) 
+{
+    struct rlimit limit;
+
+    // Get the current limit
+    if (getrlimit(resource, &limit) == 0) 
+    {
+        printf("%s: \n", limit_name);
+        printf("  Soft limit: %ld\n", (long)limit.rlim_cur);
+        printf("  Hard limit: %ld\n\n", (long)limit.rlim_max);
+    } 
+else 
+    {
+        perror("getrlimit");
+    }
+}
+
+void set_limit(int resource, rlim_t soft, rlim_t hard) 
+{
+    struct rlimit new_limit;
+
+    new_limit.rlim_cur = soft; // Soft limit
+    new_limit.rlim_max = hard; // Hard limit
+
+    // Set the new limit
+    if (setrlimit(resource, &new_limit) == -1) 
+    {
+        perror("setrlimit");
+    }
+}
+
+int main() 
+{
+    // Display current limits
+    printf("Current resource limits:\n");
+    print_limit("Max number of open files (RLIMIT_NOFILE)", RLIMIT_NOFILE);
+    print_limit("Max virtual memory size (RLIMIT_AS)", RLIMIT_AS);
+    print_limit("Max CPU time (RLIMIT_CPU)", RLIMIT_CPU);
+
+    // Set new limits
+    printf("Setting new limits...\n");
+
+    // Increase the max number of open files
+    set_limit(RLIMIT_NOFILE, 1024, 2048); // Soft limit: 1024, Hard limit: 2048
+
+    // Decrease the max virtual memory size
+    set_limit(RLIMIT_AS, 1024L * 1024L * 1024L, 2L * 1024L * 1024L * 1024L); // Soft: 1 GB, Hard: 2 GB
+
+    // Set the max CPU time to 1 minute (60 seconds)
+    set_limit(RLIMIT_CPU, 60, 120); // Soft limit: 60 seconds, Hard limit: 120 seconds
+
+    // Display updated limits
+    printf("Updated resource limits:\n");
+    print_limit("Max number of open files (RLIMIT_NOFILE)", RLIMIT_NOFILE);
+    print_limit("Max virtual memory size (RLIMIT_AS)", RLIMIT_AS);
+    print_limit("Max CPU time (RLIMIT_CPU)", RLIMIT_CPU);
+
+    return 0;
+}
+
+
+/*Slip 25 Q2.Write a C program which creates two files. The first file should have read and write permission to owner, group of owner and other users whereas second file has read and write permission to owner(use umask() function). Now turn on group-id and turn off group execute permission of first file. Set the read permission to all user for second file (use chmod() function).*/      
+#include <stdio.h>
+#include <stdlib.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+int main() 
+{
+    // Set umask to restrict permissions
+    umask(0);
+
+    // Create the first file with read and write permissions for owner, group, and others
+    int fd1 = open("file1.txt", O_CREAT | O_RDWR, S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH | S_IWOTH);
+    if (fd1 == -1) 
+    {
+        perror("Error creating file1.txt");
+        return EXIT_FAILURE;
+    }
+
+    // Create the second file with read and write permissions for owner only
+    int fd2 = open("file2.txt", O_CREAT | O_RDWR, S_IRUSR | S_IWUSR);
+    if (fd2 == -1) 
+    {
+        perror("Error creating file2.txt");
+        close(fd1);
+        return EXIT_FAILURE;
+    }
+
+    // Change permissions of the first file:
+    // Turn on group-id and turn off group execute permission
+    if (chmod("file1.txt", (S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH | S_IWOTH | S_ISGID) & ~S_IXGRP) == -1) 
+    {
+        perror("Error setting permissions on file1.txt");
+        close(fd1);
+        close(fd2);
+        return EXIT_FAILURE;
+    }
+
+    // Set read permission for all users on the second file
+    if (chmod("file2.txt", S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH) == -1) 
+    {
+        perror("Error setting permissions on file2.txt");
+        close(fd1);
+        close(fd2);
+        return EXIT_FAILURE;
+    }
+
+    // Close the file descriptors
+    close(fd1);
+    close(fd2);
+
+    printf("Files created and permissions set successfully.\n");
+    return EXIT_SUCCESS;
+}
